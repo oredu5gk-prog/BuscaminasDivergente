@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscaminas Divergente: Pensamiento Fuera de la Caja</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            purple: '#7C3AED',
+                            pink: '#EC4899',
+                            yellow: '#F59E0B',
+                            dark: '#0F172A',
+                            card: '#1E293B',
+                            accent: '#06B6D4'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #1e1b4b, #0f172a, #020617);
+            color: #f8fafc;
+            min-height: 100vh;
+            font-family: 'Outfit', sans-serif;
+            user-select: none;
+        }
+
+        .grid-cell {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .grid-cell:hover:not(.revealed) {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 0 15px rgba(236, 72, 153, 0.4);
+        }
+
+        .grid-cell.revealed {
+            background-color: #334155 !important;
+            border-color: #475569 !important;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+        }
+
+        /* Glitch and neon effects */
+        .neon-text {
+            text-shadow: 0 0 10px rgba(236, 72, 153, 0.7), 0 0 20px rgba(124, 58, 237, 0.5);
+        }
+
+        .neon-border {
+            box-shadow: 0 0 15px rgba(124, 58, 237, 0.5), inset 0 0 10px rgba(236, 72, 153, 0.3);
+        }
+
+        .modal-backdrop {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        @keyframes pulse-subtle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        .pulse-anim {
+            animation: pulse-subtle 2s infinite ease-in-out;
+        }
+
+        /* Print styles for formatted report PDF */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-report, #printable-report * {
+                visibility: visible;
+            }
+            #printable-report {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                color: #000 !important;
+                background: #fff !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen text-slate-100 antialiased overflow-x-hidden">
+
+    <!-- Start Screen Modal (Student Registration) -->
+    <div id="start-screen-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+        <div class="bg-slate-900 border-2 border-purple-500/70 rounded-3xl max-w-md w-full p-6 shadow-2xl shadow-purple-900/60 relative overflow-hidden">
+            <!-- Close button when opened after initial registration -->
+            <button id="btn-close-start-modal" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg hidden" title="Cerrar sin guardar">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center text-white shadow-lg shadow-purple-500/40">
+                <i class="fa-solid fa-graduation-cap text-2xl"></i>
+            </div>
+            
+            <h2 class="text-2xl font-black text-center text-white font-display mb-1">
+                Buscaminas Divergente
+            </h2>
+            <p class="text-xs text-center text-slate-400 mb-6">
+                Registro de Alumno - Evaluación de Pensamiento Fuera de la Caja
+            </p>
+
+            <form id="form-student-register" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                        <i class="fa-solid fa-user text-purple-400 mr-1"></i> Nombre Completo del Alumno:
+                    </label>
+                    <input type="text" id="input-student-name" required placeholder="Ej. Ana Sofía Martínez López" 
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                        <i class="fa-solid fa-id-card text-pink-400 mr-1"></i> Número de Cuenta / Matrícula:
+                    </label>
+                    <input type="text" id="input-student-id" required placeholder="Ej. 20248912" 
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition">
+                </div>
+
+                <button type="submit" class="w-full py-3 mt-2 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 hover:opacity-95 text-xs font-bold text-white shadow-lg shadow-purple-600/40 transition transform active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-play"></i>
+                    <span>Comenzar Desafío Divergente</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Navigation / Header -->
+    <header class="w-full border-b border-slate-800 bg-slate-900/60 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center text-white shadow-lg shadow-purple-500/30">
+                    <i class="fa-solid fa-lightbulb text-xl animate-pulse"></i>
+                </div>
+                <div>
+                    <h1 class="font-display text-xl font-black bg-gradient-to-r from-pink-400 via-purple-300 to-cyan-400 bg-clip-text text-transparent">
+                        BUSCAMINAS DIVERGENTE
+                    </h1>
+                    <!-- Student Info Badge -->
+                    <p class="text-xs text-slate-400 flex items-center gap-2" id="header-student-info">
+                        <span class="text-slate-500">Alumno no registrado</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-4">
+                <button id="btn-change-student" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition flex items-center gap-2" title="Volver a pantalla de inicio / Cambiar alumno">
+                    <i class="fa-solid fa-user-pen text-cyan-400"></i>
+                    <span class="hidden sm:inline">Cambiar Alumno</span>
+                </button>
+                <button id="btn-guide" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700 transition flex items-center gap-2">
+                    <i class="fa-solid fa-graduation-cap text-yellow-400"></i>
+                    <span class="hidden sm:inline">Guía Pedagógica</span>
+                </button>
+                <button id="btn-restart" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white shadow-md shadow-purple-600/30 transition flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Nuevo Juego</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 flex flex-col md:flex-row gap-6 items-start justify-center">
+
+        <!-- Left Panel: Stats & Game Info -->
+        <aside class="w-full md:w-80 flex flex-col gap-4">
+            
+            <!-- Game Status Card -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-purple-600/10 rounded-full blur-xl"></div>
+                
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-gauge-high text-pink-500"></i> Panel de Control
+                </h2>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-800/80 border border-slate-700/50 rounded-xl p-3 text-center">
+                        <span class="block text-2xl font-black text-pink-400" id="stat-mines">10</span>
+                        <span class="text-[10px] text-slate-400 uppercase font-semibold">Minas Divergentes</span>
+                    </div>
+
+                    <div class="bg-slate-800/80 border border-slate-700/50 rounded-xl p-3 text-center">
+                        <span class="block text-2xl font-black text-yellow-400" id="stat-defused">0/10</span>
+                        <span class="text-[10px] text-slate-400 uppercase font-semibold">Desactivadas</span>
+                    </div>
+
+                    <div class="bg-slate-800/80 border border-slate-700/50 rounded-xl p-3 text-center">
+                        <span class="block text-2xl font-black text-cyan-400" id="stat-lives">❤️❤️❤️</span>
+                        <span class="text-[10px] text-slate-400 uppercase font-semibold">Vidas Creativas</span>
+                    </div>
+
+                    <div class="bg-slate-800/80 border border-slate-700/50 rounded-xl p-3 text-center">
+                        <span class="block text-2xl font-black text-purple-400" id="stat-flags">0</span>
+                        <span class="text-[10px] text-slate-400 uppercase font-semibold">Banderas 🚩</span>
+                    </div>
+                </div>
+
+                <!-- Evaluator Mode Selector -->
+                <div class="mt-5 pt-4 border-t border-slate-800">
+                    <label class="text-xs font-bold text-slate-300 block mb-2 flex items-center justify-between">
+                        <span>Modo de Respuesta:</span>
+                        <span class="text-[10px] bg-purple-900/60 text-purple-300 px-2 py-0.5 rounded-full border border-purple-700/50" id="mode-badge">IA Gemini Activa</span>
+                    </label>
+                    
+                    <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                        <button id="mode-ai-btn" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow transition flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-robot text-xs"></i> Escribir (IA)
+                        </button>
+                        <button id="mode-speed-btn" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-bolt text-xs"></i> Opción Múltiple
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-2 leading-relaxed" id="mode-description">
+                        ✍️ **Modo IA:** Escribe tus propias respuestas absurdas. La IA Gemini evaluará qué tan fuera de la caja piensas.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Rules & Info Card -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <h3 class="text-sm font-bold text-slate-200 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-cyan-400"></i> ¿Cómo Funciona?
+                </h3>
+                <ul class="text-xs text-slate-300 space-y-2 leading-relaxed">
+                    <li class="flex items-start gap-2">
+                        <span class="text-pink-400 font-bold">1.</span>
+                        <span>Haz clic en las casillas para revelar números (como un busca minas normal).</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-yellow-400 font-bold">2.</span>
+                        <span>Si encuentras una **Mina**, ¡no explotas de inmediato! Se abrirá un dilema de bachillerato.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-purple-400 font-bold">3.</span>
+                        <span>Resuelve el caso con una **idea lo más absurda, rara y extravagante posible**. Si usas lógica normal o aburrida, **¡Explotará!**</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-cyan-400 font-bold">4.</span>
+                        <span>Usa clic derecho (o mantén presionado en móvil) para poner banderas 🚩 en minas sospechosas.</span>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- Right Panel: Minesweeper Board -->
+        <section class="flex-1 w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-4 md:p-6 shadow-2xl flex flex-col items-center justify-center relative">
+            
+            <!-- Grid Header Controls -->
+            <div class="w-full flex items-center justify-between mb-4 px-2">
+                <div class="text-sm font-bold text-slate-300 flex items-center gap-2">
+                    <i class="fa-solid fa-chess-board text-purple-400"></i>
+                    <span>Tablero de Pruebas (8x8)</span>
+                </div>
+                <div class="text-xs text-slate-400 font-mono bg-slate-950 px-3 py-1 rounded-lg border border-slate-800" id="timer-display">
+                    ⏱️ 00:00
+                </div>
+            </div>
+
+            <!-- Board Wrapper -->
+            <div class="relative p-3 bg-slate-950 rounded-2xl border border-slate-800/80 shadow-inner max-w-full overflow-auto">
+                <div id="minesweeper-board" class="grid grid-cols-8 gap-1.5 md:gap-2">
+                    <!-- Dynamic Grid generated via Javascript -->
+                </div>
+            </div>
+
+            <!-- Status Banner -->
+    <div id="game-status-banner" class="mt-4 text-center text-xs font-semibold text-slate-400 h-6">
+        Encuentra las 10 minas y desafía la lógica convencional.
+    </div>
+</section>
+
+</main>
+
+    <!-- Final Results Certificate Modal -->
+    <div id="results-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden overflow-y-auto">
+        <div class="bg-slate-900 border-2 border-cyan-500/60 rounded-3xl max-w-2xl w-full p-6 shadow-2xl shadow-cyan-900/50 relative overflow-hidden my-8">
+            
+            <!-- Printable Report Canvas target -->
+            <div id="printable-report" class="bg-slate-950 p-6 rounded-2xl border border-slate-800 text-slate-100">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+                    <div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-950 text-purple-300 border border-purple-800">
+                            Constancia de Evaluación
+                        </span>
+                        <h2 class="text-xl font-black font-display text-white mt-1">BUSCAMINAS DIVERGENTE</h2>
+                        <p class="text-xs text-slate-400">Bachillerato - Pensamiento Lateral & Creatividad</p>
+                    </div>
+                    <div class="text-right">
+                        <span id="report-result-badge" class="px-3 py-1 rounded-xl text-xs font-black uppercase tracking-wider bg-emerald-950 text-emerald-400 border border-emerald-700">
+                            COMPLETADO
+                        </span>
+                        <p class="text-[10px] text-slate-500 mt-1" id="report-date"></p>
+                    </div>
+                </div>
+
+                <!-- Student Metadata Box -->
+                <div class="grid grid-cols-2 gap-3 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 mb-4 text-xs">
+                    <div>
+                        <span class="text-slate-400 text-[10px] uppercase font-bold block">Alumno:</span>
+                        <span class="font-bold text-white text-sm" id="report-student-name">-</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 text-[10px] uppercase font-bold block">No. de Cuenta / Matrícula:</span>
+                        <span class="font-bold text-purple-300 text-sm" id="report-student-id">-</span>
+                    </div>
+                </div>
+
+                <!-- Score Summary Stats -->
+                <div class="grid grid-cols-4 gap-2 text-center mb-5">
+                    <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                        <span class="block text-lg font-black text-emerald-400" id="report-stat-defused">0/10</span>
+                        <span class="text-[9px] uppercase text-slate-400 font-semibold">Minas Desactivadas</span>
+                    </div>
+                    <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                        <span class="block text-lg font-black text-pink-400" id="report-stat-lives">3/3</span>
+                        <span class="text-[9px] uppercase text-slate-400 font-semibold">Vidas Restantes</span>
+                    </div>
+                    <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                        <span class="block text-lg font-black text-yellow-400" id="report-stat-time">00:00</span>
+                        <span class="text-[9px] uppercase text-slate-400 font-semibold">Tiempo Total</span>
+                    </div>
+                    <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                        <span class="block text-lg font-black text-cyan-400" id="report-stat-score">100%</span>
+                        <span class="text-[9px] uppercase text-slate-400 font-semibold">Efectividad</span>
+                    </div>
+                </div>
+
+                <!-- History of Cases Resolved -->
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+                        📋 Registro de Soluciones Evaluadas:
+                    </h4>
+                    <div id="report-history-list" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs">
+                        <!-- Dynamic History Rows -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons for Export & Print -->
+            <div class="mt-5 flex flex-wrap items-center justify-end gap-3 no-print">
+                <button id="btn-modal-change-student" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300 border border-slate-700 transition flex items-center gap-2">
+                    <i class="fa-solid fa-user-pen"></i>
+                    <span>Nuevo Alumno</span>
+                </button>
+                <button id="btn-download-screenshot" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-xs font-bold text-white shadow-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>Descargar Captura (.PNG)</span>
+                </button>
+                <button id="btn-print-report" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white shadow-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Imprimir / Guardar PDF</span>
+                </button>
+                <button id="btn-restart-from-modal" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">
+                    Cerrar y Volver a Jugar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Challenge Modal (Divergent Case Dialog) -->
+    <div id="challenge-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden">
+        <div class="bg-slate-900 border-2 border-purple-500/60 rounded-3xl max-w-2xl w-full p-6 shadow-2xl shadow-purple-900/50 relative overflow-hidden transform transition-all scale-95 opacity-0 duration-300" id="modal-card">
+            
+            <!-- Top Deco Glow -->
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-400"></div>
+            
+            <!-- Category Badge -->
+            <div class="flex items-center justify-between mb-3">
+                <span id="modal-category" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-pink-950/80 text-pink-300 border border-pink-700/50 flex items-center gap-1.5">
+                    <i class="fa-solid fa-masks-theater"></i> Dilema de Bachillerato
+                </span>
+                <span class="text-xs font-bold text-yellow-400 bg-yellow-950/50 border border-yellow-700/40 px-2.5 py-1 rounded-lg">
+                    ⚠️ MINA DIVERGENTE DETECTADA
+                </span>
+            </div>
+
+            <!-- Scenario Title & Prompt -->
+            <h3 id="modal-title" class="text-xl md:text-2xl font-black text-white font-display mb-3">
+                Cazzual e Indisposición Digestiva
+            </h3>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 mb-5 text-sm text-slate-200 leading-relaxed shadow-inner" id="modal-description">
+                Te invitaron a ir a 'Cazzual' a la salida, pero te sientes muy mal del estómago y tienes un dolor de cabeza insoportable. Sin embargo, va a ir la persona que te gusta apasionadamente y no quieres perder la oportunidad. ¿Cómo resuelves esta situación de manera DIVERGENTE, ABSURDA y fuera de la caja?
+            </div>
+
+            <!-- Interactive Area: Mode 1 (AI Write) -->
+            <div id="ai-input-container" class="space-y-3">
+                <label class="block text-xs font-bold text-purple-300">
+                    ✍️ Propón tu solución más extrema, absurda o surrealista:
+                </label>
+                <textarea id="ai-user-answer" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition" placeholder="Ejemplo: Contrato a un ventrílocuo para que hable por mí desde mi cama mientras un dron transmite mi holograma bailando..."></textarea>
+                
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] text-slate-400 italic">💡 Recuerda: Entre más ilógica e ingeniosa, ¡más puntos!</span>
+                    <button id="btn-submit-ai" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-xs font-bold text-white shadow-lg shadow-purple-600/30 transition flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Enviar a Evaluación IA</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Area: Mode 2 (Preset Options) -->
+            <div id="preset-input-container" class="space-y-2.5 hidden">
+                <label class="block text-xs font-bold text-cyan-300 mb-1">
+                    ⚡ Selecciona la solución MÁS ABSURDA Y DIVERGENTE (¡Evita la lógica común!):
+                </label>
+                <div id="preset-options-list" class="space-y-2">
+                    <!-- Dynamic Options -->
+                </div>
+            </div>
+
+            <!-- AI Thinking / Loading State -->
+            <div id="ai-loading" class="hidden my-6 text-center space-y-3 py-4">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent"></div>
+                <p class="text-xs font-semibold text-purple-300 animate-pulse">
+                    Juez de Creatividad IA analizando nivel de absurdez...
+                </p>
+            </div>
+
+            <!-- Feedback Result Box -->
+            <div id="ai-feedback-box" class="hidden mt-4 p-4 rounded-2xl border text-sm space-y-2">
+                <div class="flex items-center justify-between font-bold" id="feedback-header">
+                    <span id="feedback-score" class="text-base">Nivel Divergente: 95/100</span>
+                    <span id="feedback-verdict" class="uppercase text-xs tracking-wider px-2 py-0.5 rounded">¡Mina Desactivada!</span>
+                </div>
+                <p id="feedback-text" class="text-xs leading-relaxed text-slate-200"></p>
+                <button id="btn-close-modal" class="mt-3 w-full py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition">
+                    Continuar Jugando
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pedagogical Guide Modal -->
+    <div id="guide-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative overflow-y-auto max-h-[90vh]">
+            <button id="btn-close-guide" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-yellow-500/20 border border-yellow-500/40 flex items-center justify-center text-yellow-400">
+                    <i class="fa-solid fa-brain text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-black text-white font-display">Guía Pedagógica: Pensamiento Divergente</h3>
+                    <p class="text-xs text-slate-400">Marco Educativo para Docentes y Alumnos de Bachillerato</p>
+                </div>
+            </div>
+
+            <div class="space-y-4 text-xs text-slate-300 leading-relaxed">
+                <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                    <h4 class="font-bold text-yellow-400 text-sm mb-1">¿Qué es el Pensamiento Divergente?</h4>
+                    <p>Es un proceso de pensamiento utilizado para generar ideas creativas mediante la exploración de muchas soluciones posibles. A diferencia del pensamiento convergente (que busca la respuesta única y 'correcta'), la divergencia busca fluidez, flexibilidad, originalidad y elaboración fuera de los esquemas tradicionales.</p>
+                </div>
+
+                <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
+                    <h4 class="font-bold text-purple-400 text-sm">Objetivos de Aprendizaje en este Juego:</h4>
+                    <ul class="list-disc pl-4 space-y-1 text-slate-300">
+                        <li><strong>Romper la fijación funcional:</strong> Desafiar respuestas cliché en dilemas adolescentes cotidianos.</li>
+                        <li><strong>Fluidez de ideas:</strong> Generar hipótesis exageradas o lógicas alternativas para desarticular problemas.</li>
+                        <li><strong>Tolerancia a la frustración y humor:</strong> Entender que la comedia y el absurdo son herramientas poderosas para la resolución de conflictos emocionales y sociales.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                    <h4 class="font-bold text-pink-400 text-sm mb-1">Criterios de Calificación del Juego:</h4>
+                    <p>Las minas se desactivan únicamente cuando la solución propuesta es <strong>altamente inusual, creativa o ridícula</strong>. Si la solución dada es la vía común/lógica (ej. "tomar medicina y quedarse en cama"), el sistema lo interpreta como pensamiento convergente aburrido y la mina <strong>explotará</strong>.</p>
+                </div>
+            </div>
+            
+            <button id="btn-understood-guide" class="mt-5 w-full py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl text-xs transition">
+                ¡Entendido! Volver al Juego
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+
+        // Sound FX Synthesizer using Web Audio API
+        class AudioFX {
+            constructor() {
+                this.ctx = null;
+            }
+            
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            playTone(freq, type, duration) {
+                try {
+                    this.init();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch(e) {}
+            }
+
+            click() { this.playTone(600, 'sine', 0.05); }
+            flag() { this.playTone(800, 'triangle', 0.08); }
+            reveal() { this.playTone(400, 'sine', 0.06); }
+            defuse() { 
+                this.playTone(523, 'sine', 0.1);
+                setTimeout(() => this.playTone(659, 'sine', 0.1), 100);
+                setTimeout(() => this.playTone(783, 'sine', 0.2), 200);
+            }
+            boom() {
+                this.playTone(120, 'sawtooth', 0.4);
+                this.playTone(80, 'square', 0.5);
+            }
+        }
+
+        const audio = new AudioFX();
+
+        // 10 Relatable High School Divergent Scenarios
+        const SCENARIOS = [
+            {
+                id: 1,
+                title: "1. Cazzual e Indisposición Digestiva",
+                category: "Citas & Salidas",
+                description: "Te invitaron a ir a 'Cazzual' a la salida, pero te sientes fatal del estómago y con migraña. Sin embargo, va el chico/chica que te gusta demasiado y no quieres cancelar. ¿Cómo resuelves esto de manera DIVERGENTE y absurda?",
+                presets: [
+                    { text: "Te tomas un analgésico, aguantas el dolor disimuladamente y vas a la fiesta sufriendo en silencio.", correct: false, note: "Demasiado normal. Eso es pensamiento convergente aburrido." },
+                    { text: "Mansas a un doble de riesgo contratado en TikTok equipado con auriculares ocultos para dictarle piropos desde la comodidad de tu cama.", correct: true, note: "¡Genial! Absurdo, tecnológico y evita que vayas sufriendo." },
+                    { text: "Llegas al lugar en una cama hospitalaria rodante decorada con luces LED VIP tirada por 4 amigos en patines, afirmando que es una instalación artística.", correct: true, note: "¡Espectacular! Convertiste una indisposición en una entrada épica." },
+                    { text: "Dices que fuiste abducido por extraterrestres alérgicos a Cazzual y transmites tu cita en forma de holograma 3D vía Twitch.", correct: true, note: "¡Absurdez nivel leyenda! Solución fuera de este mundo." }
+                ]
+            },
+            {
+                id: 2,
+                title: "2. La Exposición Fantasma de Física",
+                category: "Trabajo en Equipo",
+                description: "Tu equipo de exposición no hizo nada durante dos semanas. Faltan 3 minutos para pasar al frente a exponer sobre 'Física Cuántica' ante el profe más estricto de la preparatoria. ¿Cómo resuelves de forma absurda?",
+                presets: [
+                    { text: "Pides perdón al profesor y le ruegas que te deje entregar un trabajo escrito la próxima semana.", correct: false, note: "Aburrido. Te van a reprobar igual." },
+                    { text: "Haces una representación teatral en silencio actuando como 'partículas superpuestas' afirmando que la exposición existe y no existe al mismo tiempo hasta que se observe.", correct: true, note: "¡Brillante! Aplicaste la física cuántica a tu propia irresponsabilidad." },
+                    { text: "Convences al profesor de que la exposición fue transmitida desde el futuro y que necesita un decodificador cuántico que solo venden en Marte.", correct: true, note: "Absurdez pura. Lógica incomprensible pero divertida." },
+                    { text: "Hipnotizas al grupo entero haciendo que todos aplaudan efusivamente apenas pisen el estrado, haciendo creer al profe que fue una obra maestra.", correct: true, note: "Manipulación absurda del público. Muy creativo." }
+                ]
+            },
+            {
+                id: 3,
+                title: "3. La Captura de Instagram Equivocada",
+                category: "Redes Sociales",
+                description: "Querías tomarle captura al perfil de la persona que te gusta para mostrársela a tu mejor amigo/a, pero por error le mandaste la captura A ELLA/ÉL MISMO por mensaje directo. ¿Cómo lo arreglas de forma totalmente surrealista?",
+                presets: [
+                    { text: "Borras el mensaje rápidamente, pides disculpas y dices 'me equivoqué de chat, qué vergüenza'.", correct: false, note: "Muy común. Cero originalidad." },
+                    { text: "Dices que eres un agente encubierto de auditoría de perfiles y que su cuenta ha sido certificada con el sello de 'Excelencia Estética 2026'.", correct: true, note: "¡Impresionante salida diplomática y absurda!" },
+                    { text: "Aseguras que la captura es una prueba criptográfica que confirma que un satélite artificial está clonando su identidad desde la Luna.", correct: true, note: "Conspiración fuera de la caja. Aprobado." },
+                    { text: "Afirmas que tu teléfono cobró autoconciencia y está juntando imágenes para crear un museo digital de tus personas favoritas.", correct: true, note: "Tierno pero profundamente absurdo." }
+                ]
+            },
+            {
+                id: 4,
+                title: "4. El Proyecto Perdido en el Pendrive",
+                category: "Llegadas Tarde",
+                description: "Es el último día para entregar la entrega final del 50% de la materia. Olvidaste tu memoria USB en tu casa y vives a 2 horas de la escuela. ¿Cómo solucionas este dilema con divergencia?",
+                presets: [
+                    { text: "Llamas a tus papás para que te hagan el favor de llevar la memoria en taxi pagándoles el viaje.", correct: false, note: "Respuesta convencional y costosa. Cero puntos divergentes." },
+                    { text: "Entrenas a una paloma mensajera del parque para que vuele a tu ventana con una micro SD pegada en la pata.", correct: true, note: "Método vintage-absurdo perfecto." },
+                    { text: "Teletransportas mentalmente el archivo traduciéndolo a código Morse y golpeando la mesa del profesor durante 40 minutos seguidos.", correct: true, note: "Lógica física imposible. Absurdo garantizado." },
+                    { text: "Cantas el código fuente de tu proyecto en versión música norteña/trap con acompañamiento de beatbox.", correct: true, note: "Expresión artística fuera de la caja." }
+                ]
+            },
+            {
+                id: 5,
+                title: "5. El Chisme Viral de WhatsApp",
+                category: "Amistad & Rumores",
+                description: "Se difundió un rumor ridículo en el grupo de la escuela de que tú tienes un criadero clandestino de mapaches en tu casillero. Todos esperan que aclares el rumor. ¿Qué haces?",
+                presets: [
+                    { text: "Mandas un mensaje molesto diciendo que todo es mentira y que dejen de inventar chismes.", correct: false, note: "Convencional y aburrido." },
+                    { text: "Llegas disfrazado de Rey Mapache al receso y repartes diplomados honoríficos en 'Diplomacia de Mapaches' a tus compañeros.", correct: true, note: "¡Abrazaste el absurdo y ganaste la narrativa!" },
+                    { text: "Cobras 10 pesos la entrada a tu casillero para ver la 'Dimensión Mapache Oculta' que requiere lentes 3D.", correct: true, note: "Mentalidad de tiburón absurda." },
+                    { text: "Lanzas una campaña política prometiendo que los mapaches del casillero administrarán la cafetería escolar mejor que nadie.", correct: true, note: "Sátira genial fuera de la caja." }
+                ]
+            },
+            {
+                id: 6,
+                title: "6. Código de Vestimenta Imposible",
+                category: "Reglamento Escolar",
+                description: "Hay un evento temático obligatorio de 'Personajes Históricos' y si no llevas disfraz te restan un punto en todas las materias. Te despertaste 5 minutos antes. ¿Cómo lo resuelves al instante?",
+                presets: [
+                    { text: "Te pones una camisa normal, llegas tarde y aceptas la sanción con resignación.", correct: false, note: "Sin imaginación." },
+                    { text: "Te envuelves en cobijas y dices que representas al 'Hombre de las Cavernas en época invernal' o a una Momia Egipcia desnutrida.", correct: true, note: "Improvísación con lo que hay a la mano. ¡Bien!" },
+                    { text: "Te pegas un post-it en la frente que dice 'El Tiempo' y afirmas que eres el personaje más importante de toda la historia humana.", correct: true, note: "Conceptualmente brillante e híper absurdo." },
+                    { text: "Vas exactamente como estás y dices que eres un viajero del tiempo proveniente del año 2026 estudiando el pasado.", correct: true, note: "Pensamiento lateral puro." }
+                ]
+            },
+            {
+                id: 7,
+                title: "7. La Cita Doble Simultánea",
+                category: "Conflictos Sociales",
+                description: "Quedaste de salir a la misma hora en la misma plaza comercial con tus amigos de la secundaria y con tus nuevos amigos de preparatoria. Ninguno de los dos grupos se soporta. ¿Cómo atiendes ambas salidas?",
+                presets: [
+                    { text: "Le cancelas a uno de los dos grupos inventando que te enfermaste a última hora.", correct: false, note: "Excusa clásica y aburrida." },
+                    { text: "Organizas un torneo relámpago de piedra, papel o tijera gigante entre ambos grupos donde la penalización es ser mejores amigos.", correct: true, note: "Integración forzada mediante absurdez." },
+                    { text: "Caminas por la plaza alternando entre dos chaquetones reversibles con dos personalidades y nombres completamente diferentes.", correct: true, note: "Comedia de enredos clásica. Muy divertido." },
+                    { text: "Anuncias que la plaza es ahora una zona neutral regulada por la ONU y les asignas tratados de paz impresos en servilletas.", correct: true, note: "Diplomacia absurda de alto nivel." }
+                ]
+            },
+            {
+                id: 8,
+                title: "8. El Audífono Poseído en el Examen",
+                category: "Vergüenza Pública",
+                description: "Durante el examen final en silencio sepulcral, tu bocina bluetooth se conecta por error y empieza a sonar a todo volumen una cumbia del 'Pollito Pio'. El profesor busca de dónde viene el sonido. ¿Qué haces?",
+                presets: [
+                    { text: "Apagas el teléfono rápidamente con la cara roja de vergüenza y pides perdón a todos.", correct: false, note: "Cero creatividad." },
+                    { text: "Te pones de pie y declaras que es un 'Ensayo de Evacuación Auditiva por Cumbia' obligatorio regulado por la SEP.", correct: true, note: "Despliegue de autoridad falsa muy absurda." },
+                    { text: "Empiezas a hacer una coreografía botarga impecable afirmando que la música contiene las respuestas del examen codificadas en el ritmo.", correct: true, note: "Justificación académica del ridículo." },
+                    { text: "Culpas al fantasma de la escuela alegando que es un espíritu sonidero que exige aprobación en matemáticas.", correct: true, note: "Sobrenatural y gracioso." }
+                ]
+            },
+            {
+                id: 9,
+                title: "9. La Fiesta Sorpresa Revelada",
+                category: "Errores de Amistad",
+                description: "Subiste accidentalmente a tus 'Close Friends' de Instagram la foto del pastel de fiesta sorpresa de tu mejor amigo... ¡y olvidaste que él estaba agregado a esa lista! Él ya vio la historia. ¿Cómo lo salvas?",
+                presets: [
+                    { text: "Le mandas mensaje diciendo 'Oops, ya arruiné la sorpresa, perdón jswjs'.", correct: false, note: "Aburrido y directo." },
+                    { text: "Dices que es un pastel conmemorativo para el cumpleaños de su perro / mascota imaginaria que le vas a regalar.", correct: true, note: "Giro argumental disparatado." },
+                    { text: "Aseguras que es un pastel de mentiras hecho de plastilina destinado a un experimento de resistencia térmica.", correct: true, note: "Mentira piadosa llena de absurdez." },
+                    { text: "Le dices que el pastel es una ilusión óptica generada por IA para probar si su retina funciona correctamente.", correct: true, note: "Gaslighting tecnológico cómico." }
+                ]
+            },
+            {
+                id: 10,
+                title: "10. El Examen de Cálculo Sin Estudiar",
+                category: "Estrés Académico",
+                description: "Llegaste al examen integrador de Matemáticas sin haber abierto el libro en todo el semestre. Solo tienes a la mano una pluma sin tinta y un clip doblado. ¿Cómo intentas pasar?",
+                presets: [
+                    { text: "Entregas el examen en blanco y aceptas sacar cero en la evaluación.", correct: false, note: "Resignación sin chispa." },
+                    { text: "Usas el clip para esculpir las respuestas en código Braille tridimensional sobre la hoja, alegando 'arte táctil matemático'.", correct: true, note: "Escultura de examen. Muy ingenioso." },
+                    { text: "Escribes una novela de ciencia ficción donde las ecuaciones son personajes que se resuelven a sí mismos a través del amor.", correct: true, note: "Humanización de las matemáticas. Bravo." },
+                    { text: "Dibujas un mapa del tesoro en la hoja donde cada X representa una variable que el profesor debe encontrar explorando la escuela.", correct: true, note: "Inversión de roles maestro-alumno absurda." }
+                ]
+            }
+        ];
+
+
+        // Board & Game State
+        const BOARD_SIZE = 8;
+        const TOTAL_MINES = 10;
+        let board = [];
+        let revealedCount = 0;
+        let defusedMines = 0;
+        let lives = 3;
+        let flagsCount = 0;
+        let gameOver = false;
+        let gameTimer = null;
+        let secondsElapsed = 0;
+        let currentMineScenario = null;
+        let currentCellTarget = null;
+        let evaluationMode = 'ai'; // 'ai' or 'speed'
+
+        // Student Metadata & Evaluation History Log
+        let studentData = { name: '', id: '' };
+        let evaluationHistory = [];
+
+        // DOM Elements
+        const startScreenModal = document.getElementById('start-screen-modal');
+        const btnCloseStartModal = document.getElementById('btn-close-start-modal');
+        const btnChangeStudent = document.getElementById('btn-change-student');
+        const btnModalChangeStudent = document.getElementById('btn-modal-change-student');
+        const formStudentRegister = document.getElementById('form-student-register');
+        const inputStudentName = document.getElementById('input-student-name');
+        const inputStudentId = document.getElementById('input-student-id');
+        const headerStudentInfo = document.getElementById('header-student-info');
+
+        const resultsModal = document.getElementById('results-modal');
+        const printableReport = document.getElementById('printable-report');
+        const btnDownloadScreenshot = document.getElementById('btn-download-screenshot');
+        const btnPrintReport = document.getElementById('btn-print-report');
+        const btnRestartFromModal = document.getElementById('btn-restart-from-modal');
+
+        const boardEl = document.getElementById('minesweeper-board');
+        const statMinesEl = document.getElementById('stat-mines');
+        const statDefusedEl = document.getElementById('stat-defused');
+        const statLivesEl = document.getElementById('stat-lives');
+        const statFlagsEl = document.getElementById('stat-flags');
+        const timerDisplay = document.getElementById('timer-display');
+        const gameStatusBanner = document.getElementById('game-status-banner');
+
+        const modeAiBtn = document.getElementById('mode-ai-btn');
+        const modeSpeedBtn = document.getElementById('mode-speed-btn');
+        const modeBadge = document.getElementById('mode-badge');
+        const modeDescription = document.getElementById('mode-description');
+
+        const challengeModal = document.getElementById('challenge-modal');
+        const modalCategory = document.getElementById('modal-category');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDescription = document.getElementById('modal-description');
+        const aiInputContainer = document.getElementById('ai-input-container');
+        const presetInputContainer = document.getElementById('preset-input-container');
+        const presetOptionsList = document.getElementById('preset-options-list');
+        const aiUserAnswer = document.getElementById('ai-user-answer');
+        const btnSubmitAi = document.getElementById('btn-submit-ai');
+        const aiLoading = document.getElementById('ai-loading');
+        const aiFeedbackBox = document.getElementById('ai-feedback-box');
+        const feedbackHeader = document.getElementById('feedback-header');
+        const feedbackScore = document.getElementById('feedback-score');
+        const feedbackVerdict = document.getElementById('feedback-verdict');
+        const feedbackText = document.getElementById('feedback-text');
+        const btnCloseModal = document.getElementById('btn-close-modal');
+
+        const guideModal = document.getElementById('guide-modal');
+        const btnGuide = document.getElementById('btn-guide');
+        const btnCloseGuide = document.getElementById('btn-close-guide');
+        const btnUnderstoodGuide = document.getElementById('btn-understood-guide');
+        const btnRestart = document.getElementById('btn-restart');
+
+        formStudentRegister.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = inputStudentName.value.trim();
+            const id = inputStudentId.value.trim();
+
+            if (!name || !id) return;
+
+            studentData.name = name;
+            studentData.id = id;
+
+            headerStudentInfo.innerHTML = `
+                <i class="fa-solid fa-user-graduate text-purple-400"></i>
+                <span class="font-bold text-slate-200">${name}</span> 
+                <span class="bg-slate-800 px-2 py-0.5 rounded text-[10px] text-purple-300 border border-slate-700">Cta: ${id}</span>
+            `;
+
+            startScreenModal.classList.add('hidden');
+            initGame();
+        });
+
+        // Open registration screen to edit or switch student
+        function openStudentRegistration() {
+            inputStudentName.value = studentData.name || '';
+            inputStudentId.value = studentData.id || '';
+            
+            if (studentData.name) {
+                btnCloseStartModal.classList.remove('hidden');
+            } else {
+                btnCloseStartModal.classList.add('hidden');
+            }
+            startScreenModal.classList.remove('hidden');
+        }
+
+        btnChangeStudent.addEventListener('click', openStudentRegistration);
+        btnModalChangeStudent.addEventListener('click', () => {
+            resultsModal.classList.add('hidden');
+            openStudentRegistration();
+        });
+
+        btnCloseStartModal.addEventListener('click', () => {
+            startScreenModal.classList.add('hidden');
+        });
+
+        // Initialize Game
+        function initGame() {
+            board = [];
+            revealedCount = 0;
+            defusedMines = 0;
+            lives = 3;
+            flagsCount = 0;
+            gameOver = false;
+            secondsElapsed = 0;
+            evaluationHistory = [];
+            clearInterval(gameTimer);
+
+            updateStatsUI();
+            startTimer();
+
+            // Create Grid Data Structure
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                let row = [];
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    row.push({
+                        r: r,
+                        c: c,
+                        isMine: false,
+                        scenario: null,
+                        revealed: false,
+                        flagged: false,
+                        defused: false,
+                        adjacentMines: 0
+                    });
+                }
+                board.push(row);
+            }
+
+            // Randomly Place 10 Mines linked to 10 Scenarios
+            let placedMines = 0;
+            let scenarioPool = [...SCENARIOS].sort(() => 0.5 - Math.random());
+
+            while (placedMines < TOTAL_MINES) {
+                let r = Math.floor(Math.random() * BOARD_SIZE);
+                let c = Math.floor(Math.random() * BOARD_SIZE);
+
+                if (!board[r][c].isMine) {
+                    board[r][c].isMine = true;
+                    board[r][c].scenario = scenarioPool[placedMines];
+                    placedMines++;
+                }
+            }
+
+            // Calculate Neighboring Mine Numbers
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (!board[r][c].isMine) {
+                        let count = 0;
+                        getNeighbors(r, c).forEach(n => {
+                            if (n.isMine) count++;
+                        });
+                        board[r][c].adjacentMines = count;
+                    }
+                }
+            }
+
+            renderBoardUI();
+            gameStatusBanner.textContent = "Haz clic en las casillas para explorar. Cuidado con las minas divergentes.";
+        }
+
+        // Get adjacent cells
+        function getNeighbors(r, c) {
+            let neighbors = [];
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (dr === 0 && dc === 0) continue;
+                    let nr = r + dr;
+                    let nc = c + dc;
+                    if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+                        neighbors.push(board[nr][nc]);
+                    }
+                }
+            }
+            return neighbors;
+        }
+
+
+        // Render UI Board
+        function renderBoardUI() {
+            boardEl.innerHTML = '';
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const cell = board[r][c];
+                    const cellBtn = document.createElement('button');
+                    cellBtn.className = `grid-cell w-10 h-10 md:w-12 md:h-12 rounded-xl text-sm md:text-base font-extrabold flex items-center justify-center border transition-all duration-150 select-none ${
+                        cell.revealed 
+                            ? 'bg-slate-800 border-slate-700 text-slate-200' 
+                            : 'bg-slate-900 hover:bg-slate-800 border-slate-800/80 shadow-md text-slate-100 cursor-pointer'
+                    }`;
+
+                    cellBtn.dataset.r = r;
+                    cellBtn.dataset.c = c;
+
+                    if (cell.revealed) {
+                        if (cell.isMine) {
+                            if (cell.defused) {
+                                cellBtn.innerHTML = '<i class="fa-solid fa-lightbulb text-yellow-400 text-lg"></i>';
+                                cellBtn.classList.add('bg-yellow-950/40', 'border-yellow-600/50');
+                            } else {
+                                cellBtn.innerHTML = '<i class="fa-solid fa-burst text-pink-500 text-lg animate-bounce"></i>';
+                                cellBtn.classList.add('bg-pink-950/60', 'border-pink-600');
+                            }
+                        } else if (cell.adjacentMines > 0) {
+                            cellBtn.textContent = cell.adjacentMines;
+                            cellBtn.classList.add(getNumberColorClass(cell.adjacentMines));
+                        } else {
+                            cellBtn.textContent = '';
+                        }
+                    } else if (cell.flagged) {
+                        cellBtn.innerHTML = '<i class="fa-solid fa-flag text-pink-400"></i>';
+                    }
+
+                    // Event Listeners
+                    cellBtn.addEventListener('click', () => handleCellClick(r, c));
+                    cellBtn.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        handleCellRightClick(r, c);
+                    });
+
+                    boardEl.appendChild(cellBtn);
+                }
+            }
+        }
+
+        function getNumberColorClass(num) {
+            switch(num) {
+                case 1: return 'text-cyan-400';
+                case 2: return 'text-emerald-400';
+                case 3: return 'text-yellow-400';
+                case 4: return 'text-purple-400';
+                case 5: return 'text-pink-400';
+                default: return 'text-red-400';
+            }
+        }
+
+
+        // Handle Left Click
+        function handleCellClick(r, c) {
+            if (gameOver) return;
+            const cell = board[r][c];
+
+            if (cell.revealed || cell.flagged) return;
+
+            audio.reveal();
+
+            if (cell.isMine) {
+                // Trigger Divergent Mine Challenge!
+                triggerMineChallenge(cell);
+            } else {
+                revealCell(r, c);
+                checkVictoryCondition();
+            }
+        }
+
+        // Handle Right Click (Flagging)
+        function handleCellRightClick(r, c) {
+            if (gameOver) return;
+            const cell = board[r][c];
+            if (cell.revealed) return;
+
+            audio.flag();
+            cell.flagged = !cell.flagged;
+            flagsCount += cell.flagged ? 1 : -1;
+            updateStatsUI();
+            renderBoardUI();
+        }
+
+        // Reveal empty cell and flood fill
+        function revealCell(r, c) {
+            const cell = board[r][c];
+            if (cell.revealed || cell.flagged) return;
+
+            cell.revealed = true;
+            revealedCount++;
+
+            if (cell.adjacentMines === 0 && !cell.isMine) {
+                getNeighbors(r, c).forEach(n => {
+                    if (!n.revealed) revealCell(n.r, n.c);
+                });
+            }
+
+            renderBoardUI();
+        }
+
+
+        // Trigger Mine Challenge Modal
+        function triggerMineChallenge(cell) {
+            currentCellTarget = cell;
+            currentMineScenario = cell.scenario;
+
+            modalCategory.innerHTML = `<i class="fa-solid fa-masks-theater"></i> ${currentMineScenario.category}`;
+            modalTitle.textContent = currentMineScenario.title;
+            modalDescription.textContent = currentMineScenario.description;
+
+            // Reset Input UI
+            aiUserAnswer.value = '';
+            aiFeedbackBox.classList.add('hidden');
+            aiLoading.classList.add('hidden');
+
+            if (evaluationMode === 'ai') {
+                aiInputContainer.classList.remove('hidden');
+                presetInputContainer.classList.add('hidden');
+            } else {
+                aiInputContainer.classList.add('hidden');
+                presetInputContainer.classList.remove('hidden');
+                renderPresetOptions(currentMineScenario.presets);
+            }
+
+            // Show Modal
+            challengeModal.classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('modal-card').classList.remove('scale-95', 'opacity-0');
+                document.getElementById('modal-card').classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        // Render Preset Multiple Choice Options
+        function renderPresetOptions(presets) {
+            presetOptionsList.innerHTML = '';
+            // Shuffle presets for randomness
+            let shuffled = [...presets].sort(() => 0.5 - Math.random());
+
+            shuffled.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/50 text-xs text-slate-200 transition flex items-start gap-2.5 group";
+                btn.innerHTML = `
+                    <span class="w-5 h-5 rounded-full bg-slate-800 group-hover:bg-cyan-500 group-hover:text-slate-950 text-cyan-400 font-bold flex items-center justify-center text-[10px] shrink-0 transition">
+                        ${String.fromCharCode(65 + idx)}
+                    </span>
+                    <span class="leading-relaxed">${opt.text}</span>
+                `;
+
+                btn.addEventListener('click', () => evaluatePresetChoice(opt));
+                presetOptionsList.appendChild(btn);
+            });
+        }
+
+        // Evaluate Preset Choice
+        function evaluatePresetChoice(selectedOption) {
+            presetInputContainer.classList.add('hidden');
+            
+            const evalObj = {
+                passed: selectedOption.correct,
+                score: selectedOption.correct ? 95 : 20,
+                verdict: selectedOption.correct ? "¡Mina Desactivada!" : "¡Explotó!",
+                text: selectedOption.note,
+                userAnswer: selectedOption.text,
+                scenarioTitle: currentMineScenario.title
+            };
+
+            evaluationHistory.push(evalObj);
+            showFeedbackUI(evalObj);
+        }
+
+        // Evaluate User Text using Gemini API
+        btnSubmitAi.addEventListener('click', async () => {
+            const userText = aiUserAnswer.value.trim();
+            if (!userText || userText.length < 5) {
+                alert("Por favor escribe una solución con más detalle (al menos 5 letras).");
+                return;
+            }
+
+            aiInputContainer.classList.add('hidden');
+            aiLoading.classList.remove('hidden');
+
+            try {
+                const evalResult = await callGeminiDivergentEvaluator(currentMineScenario.description, userText);
+                aiLoading.classList.add('hidden');
+                
+                evalResult.userAnswer = userText;
+                evalResult.scenarioTitle = currentMineScenario.title;
+                evaluationHistory.push(evalResult);
+
+                showFeedbackUI(evalResult);
+            } catch (err) {
+                console.error(err);
+                aiLoading.classList.add('hidden');
+                // Fallback local evaluation if offline or API error
+                const isAbsurd = userText.length > 20 && !userText.toLowerCase().includes("médico") && !userText.toLowerCase().includes("perdón");
+                const fallbackObj = {
+                    passed: isAbsurd,
+                    score: isAbsurd ? 90 : 30,
+                    verdict: isAbsurd ? "¡Mina Desactivada!" : "¡Explotó!",
+                    text: isAbsurd 
+                        ? "¡Tu idea es tan ridícula que confundiste el circuito de la mina y la desactivaste!" 
+                        : "Tu respuesta fue demasiado lógica o simple. ¡El pensamiento divergente requiere romper la norma!",
+                    userAnswer: userText,
+                    scenarioTitle: currentMineScenario.title
+                };
+                evaluationHistory.push(fallbackObj);
+                showFeedbackUI(fallbackObj);
+            }
+        });
+
+        // Call Gemini API (gemini-3-flash-preview)
+        async function callGeminiDivergentEvaluator(scenario, answer) {
+            const systemPrompt = `Eres el Juez del Pensamiento Divergente y Absurdo para alumnos de Bachillerato. 
+Tu objetivo es evaluar las soluciones propuestas por los estudiantes.
+CRITERIO ÚNICO: Premia las ideas ABSURDAS, CREATIVAS, SURREALISTAS y FUERA DE LA CAJA.
+Si la solución es convencional, lógica, aburrida o estándar (ej. pedir perdón, ir al médico, aguantarse, estudiar), la calificación DEBE SER REPROBATORIA (passed: false).
+Si la solución es ingeniosa, absurda, cómica o fantástica, APRUÉBALA (passed: true).
+
+Responde EXCLUSIVAMENTE en formato JSON con la siguiente estructura:
+{
+  "passed": boolean,
+  "score": number (0 a 100),
+  "verdict": "string breve (ej. ¡Absurdez Genial! o ¡Demasiado Normal!)",
+  "text": "string con comentario divertido, en español juvenil de bachillerato, explicando por qué su idea desarmó o detonó la mina."
+}`;
+
+            const userQuery = `Problema de Bachillerato: "${scenario}"\n\nSolución del Estudiante: "${answer}"`;
+            const apiKey = ""; // Runtime automatically provides key in fetch
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json"
+                }
+            };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) throw new Error("API call failed");
+
+            const data = await response.json();
+            const jsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            return JSON.parse(jsonText);
+        }
+
+
+        // Show Feedback Result Box
+        function showFeedbackUI(result) {
+            aiFeedbackBox.classList.remove('hidden');
+
+            if (result.passed) {
+                audio.defuse();
+                currentCellTarget.defused = true;
+                currentCellTarget.revealed = true;
+                defusedMines++;
+
+                feedbackHeader.className = "flex items-center justify-between font-bold text-emerald-400";
+                feedbackScore.textContent = `Creatividad Divergente: ${result.score}/100`;
+                feedbackVerdict.className = "uppercase text-xs tracking-wider px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/50";
+                feedbackVerdict.textContent = "¡Mina Desactivada!";
+                aiFeedbackBox.className = "mt-4 p-4 rounded-2xl border bg-emerald-950/40 border-emerald-800/80 text-sm space-y-2";
+            } else {
+                audio.boom();
+                currentCellTarget.defused = false;
+                currentCellTarget.revealed = true;
+                lives--;
+
+                feedbackHeader.className = "flex items-center justify-between font-bold text-pink-500";
+                feedbackScore.textContent = `Creatividad Insuficiente: ${result.score}/100`;
+                feedbackVerdict.className = "uppercase text-xs tracking-wider px-2 py-0.5 rounded bg-pink-950 text-pink-300 border border-pink-700/50";
+                feedbackVerdict.textContent = "¡Mina Explotada!";
+                aiFeedbackBox.className = "mt-4 p-4 rounded-2xl border bg-pink-950/40 border-pink-800/80 text-sm space-y-2";
+            }
+
+            feedbackText.textContent = result.text;
+            updateStatsUI();
+            renderBoardUI();
+        }
+
+        // Close Modal & Check Game State
+        btnCloseModal.addEventListener('click', () => {
+            document.getElementById('modal-card').classList.remove('scale-100', 'opacity-100');
+            document.getElementById('modal-card').classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                challengeModal.classList.add('hidden');
+                
+                if (lives <= 0) {
+                    triggerGameOver(false);
+                } else {
+                    checkVictoryCondition();
+                }
+            }, 200);
+        });
+
+        // Check Victory
+        function checkVictoryCondition() {
+            if (defusedMines === TOTAL_MINES) {
+                triggerGameOver(true);
+                return;
+            }
+
+            // Or all non-mine cells revealed
+            let nonMineCells = (BOARD_SIZE * BOARD_SIZE) - TOTAL_MINES;
+            let currentRevealedNonMines = 0;
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (!board[r][c].isMine && board[r][c].revealed) {
+                        currentRevealedNonMines++;
+                    }
+                }
+            }
+
+            if (currentRevealedNonMines === nonMineCells && defusedMines > 0) {
+                triggerGameOver(true);
+            }
+        }
+
+        // Game Over Handler
+        function triggerGameOver(isWin) {
+            gameOver = true;
+            clearInterval(gameTimer);
+
+            // Reveal all mines
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c].isMine) {
+                        board[r][c].revealed = true;
+                    }
+                }
+            }
+            renderBoardUI();
+
+            if (isWin) {
+                audio.defuse();
+                gameStatusBanner.innerHTML = `<span class="text-emerald-400 font-extrabold">🎉 ¡VICTORIA DIVERGENTE! Desactivaste todas las minas pensando fuera de la caja.</span>`;
+            } else {
+                audio.boom();
+                gameStatusBanner.innerHTML = `<span class="text-pink-500 font-extrabold">💥 ¡GAME OVER! Te quedaste sin Vidas Creativas. ¡Atrévete a ser más absurdo la próxima vez!</span>`;
+            }
+
+            setTimeout(() => {
+                showResultsReportModal(isWin);
+            }, 600);
+        }
+
+        // Show Final Results Certificate Modal
+        function showResultsReportModal(isWin) {
+            document.getElementById('report-student-name').textContent = studentData.name || "Alumno General";
+            document.getElementById('report-student-id').textContent = studentData.id || "S/N";
+            document.getElementById('report-date').textContent = new Date().toLocaleDateString('es-MX', {
+                year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+
+            document.getElementById('report-stat-defused').textContent = `${defusedMines}/${TOTAL_MINES}`;
+            document.getElementById('report-stat-lives').textContent = `${lives}/3`;
+            
+            let mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+            let secs = String(secondsElapsed % 60).padStart(2, '0');
+            document.getElementById('report-stat-time').textContent = `${mins}:${secs}`;
+
+            let effectiveness = Math.round((defusedMines / TOTAL_MINES) * 100);
+            document.getElementById('report-stat-score').textContent = `${effectiveness}%`;
+
+            const badge = document.getElementById('report-result-badge');
+            if (isWin) {
+                badge.className = "px-3 py-1 rounded-xl text-xs font-black uppercase tracking-wider bg-emerald-950 text-emerald-400 border border-emerald-700";
+                badge.textContent = "¡VICTORIA DIVERGENTE!";
+            } else {
+                badge.className = "px-3 py-1 rounded-xl text-xs font-black uppercase tracking-wider bg-pink-950 text-pink-400 border border-pink-700";
+                badge.textContent = "INTENTO COMPLETADO";
+            }
+
+            // Render Evaluation History Log
+            const historyList = document.getElementById('report-history-list');
+            historyList.innerHTML = '';
+
+            if (evaluationHistory.length === 0) {
+                historyList.innerHTML = `<p class="text-slate-500 italic">No se detonaron minas en esta partida.</p>`;
+            } else {
+                evaluationHistory.forEach((item, idx) => {
+                    const row = document.createElement('div');
+                    row.className = `p-2.5 rounded-xl border text-xs ${
+                        item.passed ? 'bg-emerald-950/30 border-emerald-800/60' : 'bg-pink-950/30 border-pink-800/60'
+                    }`;
+
+                    row.innerHTML = `
+                        <div class="flex items-center justify-between font-bold mb-1">
+                            <span class="${item.passed ? 'text-emerald-400' : 'text-pink-400'}">
+                                ${idx + 1}. ${item.scenarioTitle}
+                            </span>
+                            <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded ${
+                                item.passed ? 'bg-emerald-900/60 text-emerald-300' : 'bg-pink-900/60 text-pink-300'
+                            }">${item.passed ? 'Desactivada' : 'Explotó'} (${item.score}/100)</span>
+                        </div>
+                        <p class="text-slate-300 italic mb-1">" ${item.userAnswer} "</p>
+                        <p class="text-[11px] text-slate-400">${item.text}</p>
+                    `;
+                    historyList.appendChild(row);
+                });
+            }
+
+            resultsModal.classList.remove('hidden');
+        }
+
+        // Download Screen Capture (.PNG) using html2canvas
+        btnDownloadScreenshot.addEventListener('click', () => {
+            btnDownloadScreenshot.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Generando Captura...`;
+            
+            html2canvas(printableReport, {
+                backgroundColor: '#020617',
+                scale: 2
+            }).then(canvas => {
+                const link = document.createElement('a');
+                const cleanName = (studentData.name || 'Alumno').replace(/\s+/g, '_');
+                link.download = `Resultados_Buscaminas_Divergente_${cleanName}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                btnDownloadScreenshot.innerHTML = `<i class="fa-solid fa-camera"></i> Descargar Captura (.PNG)`;
+            }).catch(err => {
+                console.error(err);
+                alert("Ocurrió un inconveniente al generar la captura. Puedes usar las teclas Impr Pant / Screen Capture de tu dispositivo.");
+                btnDownloadScreenshot.innerHTML = `<i class="fa-solid fa-camera"></i> Descargar Captura (.PNG)`;
+            });
+        });
+
+        // Print Report / Save PDF
+        btnPrintReport.addEventListener('click', () => {
+            window.print();
+        });
+
+        btnRestartFromModal.addEventListener('click', () => {
+            resultsModal.classList.add('hidden');
+            initGame();
+        });
+
+        // Update Header UI Stats
+        function updateStatsUI() {
+            statMinesEl.textContent = TOTAL_MINES;
+            statDefusedEl.textContent = `${defusedMines}/${TOTAL_MINES}`;
+            statFlagsEl.textContent = flagsCount;
+
+            let hearts = "";
+            for (let i = 0; i < lives; i++) hearts += "❤️";
+            for (let i = lives; i < 3; i++) hearts += "🖤";
+            statLivesEl.textContent = hearts || "💀";
+        }
+
+        // Timer Logic
+        function startTimer() {
+            secondsElapsed = 0;
+            timerDisplay.textContent = "⏱️ 00:00";
+            gameTimer = setInterval(() => {
+                secondsElapsed++;
+                let mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+                let secs = String(secondsElapsed % 60).padStart(2, '0');
+                timerDisplay.textContent = `⏱️ ${mins}:${secs}`;
+            }, 1000);
+        }
+
+        // Toggle Modes (IA vs Speed)
+        modeAiBtn.addEventListener('click', () => {
+            evaluationMode = 'ai';
+            modeAiBtn.className = "py-1.5 px-2 rounded-lg text-xs font-semibold bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow transition flex items-center justify-center gap-1";
+            modeSpeedBtn.className = "py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition flex items-center justify-center gap-1";
+            modeBadge.textContent = "IA Gemini Activa";
+            modeBadge.className = "text-[10px] bg-purple-900/60 text-purple-300 px-2 py-0.5 rounded-full border border-purple-700/50";
+            modeDescription.innerHTML = "✍️ **Modo IA:** Escribe tus respuestas absurdas. La IA Gemini evaluará tu nivel de pensamiento fuera de la caja.";
+        });
+
+        modeSpeedBtn.addEventListener('click', () => {
+            evaluationMode = 'speed';
+            modeSpeedBtn.className = "py-1.5 px-2 rounded-lg text-xs font-semibold bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow transition flex items-center justify-center gap-1";
+            modeAiBtn.className = "py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition flex items-center justify-center gap-1";
+            modeBadge.textContent = "Opción Múltiple";
+            modeBadge.className = "text-[10px] bg-cyan-900/60 text-cyan-300 px-2 py-0.5 rounded-full border border-cyan-700/50";
+            modeDescription.innerHTML = "⚡ **Modo Opción Múltiple:** Elige rápidamente la solución más disparatada para desactivar las minas.";
+        });
+
+        // Guide Modal Events
+        btnGuide.addEventListener('click', () => guideModal.classList.remove('hidden'));
+        btnCloseGuide.addEventListener('click', () => guideModal.classList.add('hidden'));
+        btnUnderstoodGuide.addEventListener('click', () => guideModal.classList.add('hidden'));
+        btnRestart.addEventListener('click', () => initGame());
+
+        // On Load
+        window.onload = function() {
+            // Check if student is already registered, else show register modal
+            if (!studentData.name) {
+                startScreenModal.classList.remove('hidden');
+            } else {
+                initGame();
+            }
+        };
+    </script>
+</body>
+</html>
